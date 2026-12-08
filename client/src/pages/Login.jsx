@@ -2,8 +2,9 @@ import { useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
+import { startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import {
-  Wallet, Mail, Lock, ShieldAlert, Globe, ArrowRight
+  Wallet, Mail, Lock, ShieldAlert, Globe, ArrowRight, KeyRound
 } from 'lucide-react';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '201448844450-37ksnuseiv9grqoe9iuudpqtd4mkn2be.apps.googleusercontent.com';
@@ -17,6 +18,28 @@ export default function Login() {
   const [error, setError] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isGoogleLoading, setIsGoogleLoading] = useState(false);
+  const [isPasskeyLoading, setIsPasskeyLoading] = useState(false);
+  const passkeySupported = browserSupportsWebAuthn();
+
+  const handlePasskeySignIn = async () => {
+    setError(null);
+    setIsPasskeyLoading(true);
+    try {
+      const opts = await client.post('/auth/passkey/login/options');
+      const { options, challengeId } = opts.data.data;
+      const assertion = await startAuthentication({ optionsJSON: options });
+      const res = await client.post('/auth/passkey/login/verify', { challengeId, response: assertion });
+      const { token, user } = res.data.data;
+      login(token, user);
+      navigate('/');
+    } catch (err) {
+      console.error(err);
+      if (err.name === 'NotAllowedError') setError('Passkey sign-in was cancelled.');
+      else setError(err.response?.data?.message || err.message || 'Passkey sign-in failed');
+    } finally {
+      setIsPasskeyLoading(false);
+    }
+  };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -194,6 +217,18 @@ export default function Login() {
             >
               <Globe size={16} /> {isGoogleLoading ? 'Connecting...' : 'Google Account'}
             </button>
+
+            {/* Passkey */}
+            {passkeySupported && (
+              <button 
+                className="btn btn-secondary" 
+                onClick={handlePasskeySignIn}
+                disabled={isPasskeyLoading}
+                style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}
+              >
+                <KeyRound size={16} /> {isPasskeyLoading ? 'Waiting for your device...' : 'Sign in with a passkey'}
+              </button>
+            )}
           </div>
 
           <div style={{ marginTop: 24, textAlign: 'center', fontSize: 13 }}>

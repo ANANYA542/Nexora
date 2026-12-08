@@ -10,6 +10,18 @@ const start = async () => {
     await pool.query('SELECT 1');
     console.log('Database connected');
 
+    // Ensure passkey tables exist (idempotent: CREATE ... IF NOT EXISTS).
+    // Runs on boot because the Render free plan has no shell / pre-deploy command.
+    try {
+      const passkeySql = require('fs').readFileSync(
+        require('path').join(__dirname, 'migrations', '011_passkeys.sql'), 'utf8'
+      );
+      await pool.query(passkeySql);
+      console.log('Passkey tables ready');
+    } catch (err) {
+      console.error('Passkey migration failed (passkey login will not work):', err.message);
+    }
+
     const server = app.listen(PORT, () => {
       console.log(`Server successfully started on port ${PORT}`);
       console.log(`Environment: ${process.env.NODE_ENV || 'development'}`);

@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import PasskeyManager from '../components/settings/PasskeyManager';
 import {
   User, Bell, Settings as SettingsIcon, Save,
-  CheckCircle
+  CheckCircle, KeyRound
 } from 'lucide-react';
 
 export default function Settings() {
@@ -57,6 +58,13 @@ export default function Settings() {
               style={{ display: 'flex', width: '100%', padding: '10px 12px', borderRadius: 8, fontSize: 13, gap: 10, alignItems: 'center' }}
             >
               <User size={16} /> Profile Settings
+            </button>
+            <button 
+              className={`sidebar-nav-item${activeTab === 'security' ? ' active' : ''}`}
+              onClick={() => setActiveTab('security')}
+              style={{ display: 'flex', width: '100%', padding: '10px 12px', borderRadius: 8, fontSize: 13, gap: 10, alignItems: 'center' }}
+            >
+              <KeyRound size={16} /> Security &amp; Passkeys
             </button>
             <button 
               className={`sidebar-nav-item${activeTab === 'notifications' ? ' active' : ''}`}
@@ -125,6 +133,8 @@ export default function Settings() {
             </div>
           </div>
         )}
+
+        {activeTab === 'security' && <PasskeyManager />}
 
         {activeTab === 'notifications' && (
           <div className="card animate-fade-in">
