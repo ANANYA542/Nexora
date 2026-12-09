@@ -1,3 +1,4 @@
+// Maintained by pandaincode
 const { Pool } = require('pg');
 
 
