@@ -1,5 +1,3 @@
-const fs = require('fs');
-const path = require('path');
 const transactionRepository = require('../repositories/TransactionRepository');
 const categoryRepository = require('../repositories/CategoryRepository');
 const notificationService = require('./NotificationService');
@@ -184,18 +182,7 @@ class TransactionService {
   }
 
   _deleteReceiptFile(receiptUrl) {
-    if (!receiptUrl) return;
-    try {
-     
-   
-      const fileName = path.basename(receiptUrl);
-      const filePath = path.join(process.cwd(), 'uploads', 'receipts', fileName);
-      if (fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
-      }
-    } catch (err) {
-      console.error('[TRANSACTION] Failed to delete orphaned receipt file:', err.message);
-    }
+    require('../utils/receiptStorage').deleteReceipt(receiptUrl);
   }
 }
 

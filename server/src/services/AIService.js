@@ -260,9 +260,8 @@ class AIService {
       throw new AppError('No suitable category found to record transaction', 400);
     }
 
-    const path = require('path');
     const transactionService = require('./TransactionService');
-    const relativeReceiptUrl = `/uploads/${path.basename(file.path)}`;
+    const relativeReceiptUrl = await require('../utils/receiptStorage').saveReceipt(file);
 
     const transaction = await transactionService.createTransaction(userId, {
       type: 'expense',

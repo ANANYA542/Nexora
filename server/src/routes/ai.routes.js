@@ -3,6 +3,7 @@ const aiController = require('../controllers/AIController');
 const { authenticate } = require('../middlewares/auth');
 const { validate } = require('../middlewares/validate');
 const upload = require('../middlewares/upload');
+const { rateLimit } = require('../middlewares/rateLimit');
 const {
   aiChatSchema,
   aiCategorizeSchema,
@@ -13,6 +14,9 @@ const {
 const router = Router();
 
 router.use(authenticate);
+// Cap AI calls per user (they cost money). Read-only /recommendations is excluded below.
+const aiLimit = rateLimit({ name: 'ai', max: 30, windowSec: 60 * 60, keyBy: 'user' });
+router.use((req, res, next) => (req.path === '/recommendations' ? next() : aiLimit(req, res, next)));
 
 router.post('/chat', validate(aiChatSchema), (req, res) => aiController.chat(req, res));
 router.post('/categorize', validate(aiCategorizeSchema), (req, res) => aiController.categorize(req, res));

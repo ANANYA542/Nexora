@@ -1,5 +1,6 @@
 const transactionService = require('../services/TransactionService');
 const { sendSuccess } = require('../utils/response');
+const { saveReceipt } = require('../utils/receiptStorage');
 
 
 class TransactionController {
@@ -16,7 +17,7 @@ class TransactionController {
   async createTransaction(req, res) {
     const payload = { ...req.body };
     if (req.file) {
-      payload.receipt_url = `/uploads/receipts/${req.file.filename}`;
+      payload.receipt_url = await saveReceipt(req.file);
     }
     const transaction = await transactionService.createTransaction(req.user.id, payload);
     sendSuccess(res, { transaction }, 'Transaction created', 201);
@@ -30,7 +31,7 @@ class TransactionController {
   async updateTransaction(req, res) {
     const payload = { ...req.body };
     if (req.file) {
-      payload.receipt_url = `/uploads/receipts/${req.file.filename}`;
+      payload.receipt_url = await saveReceipt(req.file);
     }
     const transaction = await transactionService.updateTransaction(
       req.user.id,
