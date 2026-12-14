@@ -29,6 +29,10 @@ aws elbv2 modify-target-group --region $REGION --target-group-arn $TG_ARN \
 aws elbv2 modify-target-group-attributes --region $REGION --target-group-arn $TG_ARN \
   --attributes Key=deregistration_delay.timeout_seconds,Value=30 >/dev/null
 
+echo "== ALB must serve every zone the ASG launches into (else targets show 'unused')"
+ALB_ARN=$(aws elbv2 describe-load-balancers --region $REGION --names nexora-alb --query 'LoadBalancers[0].LoadBalancerArn' --output text)
+aws elbv2 set-subnets --region $REGION --load-balancer-arn "$ALB_ARN" --subnets ${SUBNETS//,/ } >/dev/null
+
 echo "== auto scaling group"
 if aws autoscaling describe-auto-scaling-groups --region $REGION --auto-scaling-group-names $ASG \
      --query 'length(AutoScalingGroups)' --output text | grep -q '^1$'; then

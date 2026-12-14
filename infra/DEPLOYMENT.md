@@ -59,6 +59,8 @@ On the scheduler server: edit `/app/server/.env`, then `sudo pm2 restart api --u
 | `[REDIS] Error` but app works | Redis unreachable or `redis://` vs `rediss://` wrong | App keeps working without rate limits; fix `REDIS_URL` (`rediss://` if in-transit encryption is on) |
 | `AccessDenied` for `ssm:GetParameter` in user-data.log | Instance has no role | Launch template must use `LabInstanceProfile` |
 | Launch fails: `iam:PassRole ... voc-cancel-cred` | Console session is from an expired lab | Restart lab, open a fresh console tab |
+| Target shows `unused` / `Target.NotInUse` | ALB isn't enabled in that server's zone | ALB → Network mapping → add the zone's subnet (setup-asg.sh does this) |
+| `ServiceLinkedRoleFailure` on first scaling policy | AWS still creating the Auto Scaling role | Wait a minute and rerun the `put-scaling-policy` command |
 | ASG keeps replacing servers in a loop | Boot takes longer than grace period, or app broken | Grace period is 420s; check `user-data.log` on a new server before it is killed |
 | Duplicate weekly / monthly emails | More than one server runs cron | Only the scheduler has `RUN_SCHEDULER=true`; user-data forces `false` on ASG servers |
 | No emails at all | Scheduler server stopped or terminated | Start it, or launch a new one from the template and set `RUN_SCHEDULER="true"` in its `.env` |

@@ -20,3 +20,6 @@ build/
 .vscode/
 .idea/
 
+
+# separate project, not part of this repo
+g3-test-new/
