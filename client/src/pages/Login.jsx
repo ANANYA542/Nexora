@@ -2,9 +2,10 @@ import { useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 import { startAuthentication, browserSupportsWebAuthn } from '@simplewebauthn/browser';
 import {
-  Wallet, Mail, Lock, ShieldAlert, Globe, ArrowRight, KeyRound
+  Wallet, Mail, Lock, ShieldAlert, ArrowRight, KeyRound
 } from 'lucide-react';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '201448844450-37ksnuseiv9grqoe9iuudpqtd4mkn2be.apps.googleusercontent.com';
@@ -63,45 +64,19 @@ export default function Login() {
     }
   };
 
-  const handleGoogleSignIn = useCallback(() => {
-    if (!GOOGLE_CLIENT_ID) {
-      setError('Google Sign-In is not configured. Please contact support.');
-      return;
-    }
-
+  const handleGoogleSignIn = useCallback(async (credential) => {
     setError(null);
     setIsGoogleLoading(true);
-
     try {
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: async (response) => {
-          try {
-            const res = await client.post('/auth/google', { id_token: response.credential });
-            if (res.data?.success) {
-              const { token, user } = res.data.data;
-              login(token, user);
-              navigate('/');
-            } else {
-              throw new Error(res.data?.message || 'Google sign-in failed');
-            }
-          } catch (err) {
-            console.error(err);
-            setError(err.response?.data?.message || err.message || 'Google sign-in failed');
-          } finally {
-            setIsGoogleLoading(false);
-          }
-        },
-      });
-
-      window.google.accounts.id.prompt((notification) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          setIsGoogleLoading(false);
-        }
-      });
+      const res = await client.post('/auth/google', { id_token: credential });
+      if (!res.data?.success) throw new Error(res.data?.message || 'Google sign-in failed');
+      const { token, user } = res.data.data;
+      login(token, user);
+      navigate('/');
     } catch (err) {
-      console.error('Google Sign-In initialization failed:', err);
-      setError('Google Sign-In is currently unavailable. Please try again later.');
+      console.error(err);
+      setError(err.response?.data?.message || err.message || 'Google sign-in failed');
+    } finally {
       setIsGoogleLoading(false);
     }
   }, [login, navigate]);
@@ -209,14 +184,9 @@ export default function Login() {
 
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             {/* Google OAuth */}
-            <button 
-              className="btn btn-secondary" 
-              onClick={handleGoogleSignIn}
-              disabled={isGoogleLoading}
-              style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}
-            >
-              <Globe size={16} /> {isGoogleLoading ? 'Connecting...' : 'Google Account'}
-            </button>
+            {isGoogleLoading
+              ? <p style={{ fontSize: 13, textAlign: 'center', color: 'var(--text-secondary)' }}>Signing you in with Google...</p>
+              : <GoogleSignInButton clientId={GOOGLE_CLIENT_ID} onCredential={handleGoogleSignIn} text="signin_with" />}
 
             {/* Passkey */}
             {passkeySupported && (

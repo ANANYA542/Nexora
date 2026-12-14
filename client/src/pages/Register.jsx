@@ -2,8 +2,9 @@ import { useState, useCallback } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import client from '../api/client';
+import GoogleSignInButton from '../components/GoogleSignInButton';
 import {
-  Wallet, Mail, Lock, User, ShieldAlert, Globe, ArrowRight
+  Wallet, Mail, Lock, User, ShieldAlert, ArrowRight
 } from 'lucide-react';
 
 const GOOGLE_CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID || '201448844450-37ksnuseiv9grqoe9iuudpqtd4mkn2be.apps.googleusercontent.com';
@@ -41,54 +42,19 @@ export default function Register() {
     }
   };
 
-  const handleGoogleSignUp = useCallback(() => {
-    if (!GOOGLE_CLIENT_ID) {
-      setError('Google Sign-In is not configured. Please contact support.');
-      return;
-    }
-
+  const handleGoogleSignUp = useCallback(async (credential) => {
     setError(null);
     setIsGoogleLoading(true);
-
     try {
-      window.google.accounts.id.initialize({
-        client_id: GOOGLE_CLIENT_ID,
-        callback: async (response) => {
-          try {
-            const res = await client.post('/auth/google', { id_token: response.credential });
-            if (res.data?.success) {
-              const { token, user } = res.data.data;
-              login(token, user);
-              navigate('/');
-            } else {
-              throw new Error(res.data?.message || 'Google sign-up failed');
-            }
-          } catch (err) {
-            console.error(err);
-            setError(err.response?.data?.message || err.message || 'Google sign-up failed');
-          } finally {
-            setIsGoogleLoading(false);
-          }
-        },
-      });
-
-      window.google.accounts.id.prompt((notification) => {
-        if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
-          // Fallback: use popup mode
-          window.google.accounts.oauth2.initTokenClient({
-            client_id: GOOGLE_CLIENT_ID,
-            scope: 'openid email profile',
-            callback: () => {
-              setIsGoogleLoading(false);
-            },
-          });
-          // If prompt is not displayed, try the button-based flow
-          setIsGoogleLoading(false);
-        }
-      });
+      const res = await client.post('/auth/google', { id_token: credential });
+      if (!res.data?.success) throw new Error(res.data?.message || 'Google sign-up failed');
+      const { token, user } = res.data.data;
+      login(token, user);
+      navigate('/');
     } catch (err) {
-      console.error('Google Sign-In initialization failed:', err);
-      setError('Google Sign-In is currently unavailable. Please try again later.');
+      console.error(err);
+      setError(err.response?.data?.message || err.message || 'Google sign-up failed');
+    } finally {
       setIsGoogleLoading(false);
     }
   }, [login, navigate]);
@@ -205,15 +171,9 @@ export default function Register() {
             <span style={{ fontSize: 11, color: 'var(--text-muted)', fontWeight: 500 }}>OR SIGN UP WITH</span>
             <span style={{ flex: 1, borderTop: '1px solid var(--card-border)' }} />
           </div>
-
-          <button 
-            className="btn btn-secondary" 
-            onClick={handleGoogleSignUp}
-            disabled={isGoogleLoading}
-            style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 8, padding: 10 }}
-          >
-            <Globe size={16} /> {isGoogleLoading ? 'Connecting...' : 'Google Account'}
-          </button>
+            {isGoogleLoading
+              ? <p style={{ fontSize: 13, textAlign: 'center', color: 'var(--text-secondary)' }}>Signing you in with Google...</p>
+              : <GoogleSignInButton clientId={GOOGLE_CLIENT_ID} onCredential={handleGoogleSignUp} text="signup_with" />}
 
           <div style={{ marginTop: 24, textAlign: 'center', fontSize: 13 }}>
             <span style={{ color: 'var(--text-secondary)' }}>Already have an account? </span>
