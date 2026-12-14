@@ -35,6 +35,15 @@ const start = async () => {
         }, 1000 * 60 * 14); // 14 minutes
       }
     });
+    // Graceful shutdown: when the Auto Scaling Group removes a server, finish
+    // in-flight requests before exiting instead of cutting them off.
+    const shutdown = (signal) => {
+      console.log(`${signal} received, shutting down gracefully`);
+      server.close(() => pool.end().finally(() => process.exit(0)));
+      setTimeout(() => process.exit(0), 20000).unref();
+    };
+    process.on('SIGTERM', () => shutdown('SIGTERM'));
+    process.on('SIGINT', () => shutdown('SIGINT'));
   } catch (err) {
     console.error('Failed to start server:', err.message);
     process.exit(1);

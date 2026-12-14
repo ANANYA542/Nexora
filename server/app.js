@@ -23,13 +23,17 @@ const cors = require('cors');
 
 const app = express();
 
+// CLIENT_URL may list several origins, comma-separated (e.g. S3 site + Cloudflare Pages).
+const allowedOrigins = (process.env.CLIENT_URL || '*').split(',').map((o) => o.trim().replace(/\/$/, ''));
 const corsOptions = {
-  origin: process.env.CLIENT_URL || '*',
-  methods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'],
+  origin: allowedOrigins.includes('*') ? '*' : allowedOrigins,
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
   allowedHeaders: ['Content-Type', 'Authorization']
 };
 
-app.set('trust proxy', 1); // correct client IP behind Render's proxy (used by rate limiting)
+// Number of proxies in front of the app: 1 = ALB only, 2 = Cloudflare -> ALB.
+// Needed so req.ip (used by rate limiting) is the real user, not the proxy.
+app.set('trust proxy', Number(process.env.TRUST_PROXY_HOPS || 1));
 app.use(cors(corsOptions));
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));

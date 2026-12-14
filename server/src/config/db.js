@@ -12,9 +12,10 @@ const pool = new Pool({
   ssl: isLocal ? false : { rejectUnauthorized: false },
 });
 
+// An idle client dropping (e.g. RDS restart/failover) should not crash the app:
+// the pool discards the broken client and opens a new one on the next query.
 pool.on('error', (err) => {
-  console.error('Unexpected error on idle PostgreSQL client', err);
-  process.exit(-1);
+  console.error('Unexpected error on idle PostgreSQL client:', err.message);
 });
 
 module.exports = pool;
