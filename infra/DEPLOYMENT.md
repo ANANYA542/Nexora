@@ -32,7 +32,8 @@ If the new servers never become healthy, the refresh rolls back by itself.
 
 ```bash
 aws ssm put-parameter --name /nexora/prod/<NAME> --value "<value>" --type String --overwrite   # SecureString for secrets
-aws autoscaling start-instance-refresh --auto-scaling-group-name nexora-asg   # ASG servers re-read SSM at boot
+# Instance refresh is blocked in AWS Academy: re-read SSM on each running server instead
+# New servers read SSM at boot, so terminate running ASG servers one at a time and let the ASG replace them
 ```
 On the scheduler server: edit `/app/server/.env`, then `sudo pm2 restart api --update-env`.
 
@@ -62,6 +63,7 @@ On the scheduler server: edit `/app/server/.env`, then `sudo pm2 restart api --u
 | Target shows `unused` / `Target.NotInUse` | ALB isn't enabled in that server's zone | ALB → Network mapping → add the zone's subnet (setup-asg.sh does this) |
 | `ServiceLinkedRoleFailure` on first scaling policy | AWS still creating the Auto Scaling role | Wait a minute and rerun the `put-scaling-policy` command |
 | ASG keeps replacing servers in a loop | Boot takes longer than grace period, or app broken | Grace period is 420s; check `user-data.log` on a new server before it is killed |
+| `StartInstanceRefresh ... explicit deny in a service control policy` | AWS Academy blocks instance refresh | `deploy.sh` updates servers in place through SSM instead |
 | Duplicate weekly / monthly emails | More than one server runs cron | Only the scheduler has `RUN_SCHEDULER=true`; user-data forces `false` on ASG servers |
 | No emails at all | Scheduler server stopped or terminated | Start it, or launch a new one from the template and set `RUN_SCHEDULER="true"` in its `.env` |
 | Receipt 404 after upload | `S3_BUCKET` missing or role can't write | Check `S3_BUCKET` in SSM and S3 errors in pm2 logs |

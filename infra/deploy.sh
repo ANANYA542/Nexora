@@ -34,7 +34,15 @@ else
   echo "   !! no running instance tagged Name=$SCHEDULER_NAME; update it by hand"
 fi
 
-echo "== rolling the auto scaling group"
-aws autoscaling start-instance-refresh --region $REGION --auto-scaling-group-name $ASG \
-  --preferences '{"MinHealthyPercentage":100,"MaxHealthyPercentage":200,"InstanceWarmup":420,"AutoRollback":true}'
-echo "Watch: EC2 -> Auto Scaling Groups -> $ASG -> Instance refresh"
+echo "== updating auto scaling group servers one at a time"
+# (instance refresh is blocked in AWS Academy, so update each server in place via SSM)
+IDS=$(aws autoscaling describe-auto-scaling-groups --region $REGION --auto-scaling-group-names $ASG \
+  --query 'AutoScalingGroups[0].Instances[?LifecycleState==`InService`].InstanceId' --output text)
+for I in $IDS; do
+  CID=$(aws ssm send-command --region $REGION --instance-ids "$I" --document-name AWS-RunShellScript \
+    --parameters "commands=[\"export HOME=/root; cd /app/server && git fetch --depth 1 origin tag $TAG && git checkout -f $TAG && npm ci --omit=dev && pm2 restart api --update-env && sleep 6 && curl -sf localhost:5003/health\"]" \
+    --query Command.CommandId --output text)
+  aws ssm wait command-executed --region $REGION --command-id "$CID" --instance-id "$I" \
+    && echo "   $I updated" || { echo "   !! $I failed; stopping so the others keep serving the old version"; exit 1; }
+done
+echo "Done. New servers created later will also start on $TAG (from SSM /nexora/deploy/GIT_REF)."
